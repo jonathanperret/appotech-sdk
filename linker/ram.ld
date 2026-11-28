@@ -6,6 +6,8 @@ MEMORY { RUNTIME (rwx) : ORIGIN = 0x02180000, LENGTH = 128K
          /* free DDR below the runtime window (the RAM disk of examples/usb-modes uses 0x02000000..0x0207ffff): the NOLOAD application buffers. */
          LOW_RAM (rw) : ORIGIN = 0x02080000, LENGTH = 512K
          CODEC_RAM (rw) : ORIGIN = 0x022e0000, LENGTH = 1152K }
+/* Where linker/cxx/apx_lang.ld puts libstdc++/libsupc++ code, tables and unwind info: CODEC_RAM, like LVGL (launch with --reclaim-jpeg-ram). */
+REGION_ALIAS("APX_CXX_LIB", CODEC_RAM);
 __heap_size = DEFINED(APX_HEAP_SIZE) ? APX_HEAP_SIZE : 16K;
 SECTIONS {
  .lvgl_code : ALIGN(4) { *lv_*.o(.text .text.*) } > CODEC_RAM
@@ -32,6 +34,9 @@ SECTIONS {
  .usb_tables : ALIGN(4) {
     *usb_all.o(.rodata .rodata.*) *dcd_apx.o(.rodata .rodata.*) *usb_tusb.o(.rodata .rodata.*) *tusb.o(.rodata .rodata.*) *tusb_fifo.o(.rodata .rodata.*) *usbd.o(.rodata .rodata.*) *msc_device.o(.rodata .rodata.*) *msc_disk.o(.rodata .rodata.*) *msc_sd.o(.rodata .rodata.*) *video_device.o(.rodata .rodata.*) *uvc.o(.rodata .rodata.*) *uac.o(.rodata .rodata.*) __usb_code_end = .;
  } > EXTRA_RAM
+ /* Language support: linker/c/apx_lang.ld drops unwind tables (C images); linker/cxx/apx_lang.ld places libstdc++ and keeps them for
+  * exceptions. The Makefile picks one with -L. It must precede .text so its archive patterns win. */
+ INCLUDE apx_lang.ld
  .text : ALIGN(4) { FILL(0x00000015) KEEP(*(.text.entry)) *(.text .text.*) } > RUNTIME
  .fatfs_tables : ALIGN(4) {
     __fatfs_tables_start = .; *ffunicode.o(.rodata .rodata.*) __fatfs_tables_end = .;
@@ -46,7 +51,13 @@ SECTIONS {
  } > EXTRA_RAM
  __extra_ram_start = ORIGIN(EXTRA_RAM);
  __extra_ram_end = MAX(MAX(MAX(__peripheral_code_end,__usb_code_end),__extra_bss_end),MAX(MAX(__fatfs_tables_end,__jpeg_code_end),MAX(__audio_code_end,__camera_code_end)));
- .rodata : ALIGN(4) { *(.rodata .rodata.*) } > RUNTIME
+ .rodata : ALIGN(4) { *(.rodata .rodata.*) *(.gcc_except_table .gcc_except_table.*) } > RUNTIME
+ /* C++ constructor/destructor tables (src/cxx_runtime.c runs them); an empty section, so free, in C images. */
+ .init_array : ALIGN(4) {
+    __preinit_array_start = .; KEEP(*(.preinit_array)) __preinit_array_end = .;
+    __init_array_start = .; KEEP(*(SORT_BY_INIT_PRIORITY(.init_array.*) SORT_BY_INIT_PRIORITY(.ctors.*))) KEEP(*(.init_array .ctors)) __init_array_end = .;
+    __fini_array_start = .; KEEP(*(SORT_BY_INIT_PRIORITY(.fini_array.*) SORT_BY_INIT_PRIORITY(.dtors.*))) KEEP(*(.fini_array .dtors)) __fini_array_end = .;
+ } > RUNTIME
  .data : ALIGN(4) { __data_start = .; *(.data .data.* .sdata .sdata.*) __data_end = .; } > RUNTIME
  __data_source = LOADADDR(.data);
  .bss (NOLOAD) : ALIGN(8) { __bss_start = .; *(.bss .bss.* .sbss .sbss.* COMMON) __bss_end = .; } > RUNTIME
@@ -59,7 +70,10 @@ SECTIONS {
  .jpeg_buffer (NOLOAD) : ALIGN(32) {
     __jpeg_buffer_start = .; *(.jpeg_buffer) __jpeg_buffer_end = .;
  } > CODEC_RAM
+ /* The last codec-RAM section, so this is the end of everything placed there (LVGL, the C++ runtime, the JPEG workspace): src/debug.c
+  * reports the bank as owned when it is above the bank's origin. */
+ __codec_ram_used_end = __jpeg_buffer_end;
  .stack (NOLOAD) : { __stack_bottom = .; . += LENGTH(STACK); __stack_top = .; } > STACK
- /DISCARD/ : { *(.eh_frame*) *(.comment) *(.note*) }
+ /DISCARD/ : { *(.comment) *(.note*) }
 }
 ASSERT(__runtime_used_end <= ORIGIN(RUNTIME)+LENGTH(RUNTIME), "SDK exceeds runtime reservation")

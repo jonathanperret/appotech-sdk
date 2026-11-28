@@ -1,6 +1,8 @@
 #ifndef APPOTECH_IMAGE_H
 #define APPOTECH_IMAGE_H
 #include <appotech/jpeg.h>
+#include <appotech/cdefs.h>
+APX_BEGIN_DECLS
 struct apx_image_info {
  struct apx_jpeg_info image;
  uint32_t progressive,scans,backing_files,backing_reads,backing_writes,workspace_used,backing_retries;
@@ -34,4 +36,5 @@ void apx_image_get_info(struct apx_image_info *info);
 void apx_image_shutdown(void);
 /* Close temporary backing files before storage unmount/BootROM. */
 uint32_t apx_image_prepare_stop(void);
+APX_END_DECLS
 #endif

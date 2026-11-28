@@ -84,7 +84,11 @@
 / Locale and Namespace Configurations
 /---------------------------------------------------------------------------*/
 
+/* SDK: the Makefile's FATFS_CODE_PAGE overrides this (0 = every code page, selectable at run time with f_setcp; a fixed page such as
+/  437 drops ~470 KB of conversion tables and is the default for LAYOUT=large). Long names stay UTF-8 either way. */
+#ifndef FF_CODE_PAGE
 #define FF_CODE_PAGE	0
+#endif
 /* This option specifies the OEM code page to be used on the target system.
 /  Incorrect code page setting can cause a file open failure.
 /

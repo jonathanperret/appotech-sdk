@@ -31,12 +31,19 @@ libgcc=Path(subprocess.check_output([prefix/'bin/or1k-appotech-elf-gcc','-print-
 provenance['installed_sha256']={name:hashlib.sha256(path.read_bytes()).hexdigest()
     for name,path in {'gcc':prefix/'bin/or1k-appotech-elf-gcc','libgcc':libgcc,
                       'libc':prefix/'or1k-appotech-elf/lib/libc.a'}.items()}
+# C++ images also record the C++ compiler and runtime they were linked with.
+for name,path in {'g++':prefix/'bin/or1k-appotech-elf-g++','libstdc++':prefix/'or1k-appotech-elf/lib/libstdc++.a',
+                  'libsupc++':prefix/'or1k-appotech-elf/lib/libsupc++.a'}.items():
+    if path.exists():provenance['installed_sha256'][name]=hashlib.sha256(path.read_bytes()).hexdigest()
 with args.elf.open('rb') as stream:
     elf=ELFFile(stream)
     if not elf.little_endian or elf.elfclass!=32 or elf.header.e_machine!='EM_OPENRISC':
         raise RuntimeError('expected native little-endian 32-bit OpenRISC ELF')
     segments=[]
     reservations=[[0x02180000,0x20000],[0x02200000,0x4000]]
+    symbols=elf.get_section_by_name('.symtab')
+    window=symbols.get_symbol_by_name('__app_window_start')
+    large=bool(window) and window[0]['st_value']==0x02080000
     dma_section=elf.get_section_by_name('.display_dma')
     if dma_section and dma_section['sh_size']:
         reservations.append([0x02210000,0x10000])
@@ -49,6 +56,8 @@ with args.elf.open('rb') as stream:
     large_section=elf.get_section_by_name('.large_buffer')
     lvgl_code=elf.get_section_by_name('.lvgl_code')
     lvgl_tables=elf.get_section_by_name('.lvgl_tables')
+    # C++ images: libstdc++, the C runtime and unwind tables (linker/cxx/apx_lang.ld) share the codec-RAM bank with LVGL and JPEG.
+    cxx_sections=[elf.get_section_by_name(name) for name in ('.cxx_code','.cxx_tables','.eh_frame')]
     usb_code=elf.get_section_by_name('.usb_code')
     usb_tables=elf.get_section_by_name('.usb_tables')
     extra_bss=elf.get_section_by_name('.extra_bss')
@@ -59,8 +68,12 @@ with args.elf.open('rb') as stream:
     if large_section and large_section['sh_size']:
         reservations.append([0x02080000,0x80000])
     if (jpeg_section and jpeg_section['sh_size']) or \
-       (lvgl_code and lvgl_code['sh_size']) or (lvgl_tables and lvgl_tables['sh_size']):
+       (lvgl_code and lvgl_code['sh_size']) or (lvgl_tables and lvgl_tables['sh_size']) or \
+       any(section and section['sh_size'] for section in cxx_sections):
         reservations.append([0x022e0000,0x120000])
+    if large:
+        # LAYOUT=large (linker/large.ld): one window for everything; apxtool sdk launch --reclaim-large.
+        reservations=[[0x02080000,0x380000]]
     if fatfs_section and fatfs_section['sh_size']:
         provenance['fatfs']={'version':'R0.16','sha256':{name:hashlib.sha256((sdk/'third_party/fatfs'/name).read_bytes()).hexdigest() for name in ('ff.c','ff.h','ffconf.h','ffunicode.c','diskio.h')}}
     for index,segment in enumerate(elf.iter_segments()):
@@ -74,9 +87,8 @@ with args.elf.open('rb') as stream:
             filename.write_bytes(data)
             segments.append({'address':address,'file':filename.name,'bytes':len(data),
                              'memory_bytes':size,'flags':segment['p_flags'],'sha256':hashlib.sha256(data).hexdigest()})
-    symbols=elf.get_section_by_name('.symtab')
-    spi_entry=symbols.get_symbol_by_name('apx_spi_entry')
-    manifest={'spi_entry':spi_entry[0]['st_value'] if spi_entry else None,'schema_version':1,'entry':elf.header.e_entry,'build_id':args.build_id,
+    spi_entry=None if large else symbols.get_symbol_by_name('apx_spi_entry')
+    manifest={'spi_entry':spi_entry[0]['st_value'] if spi_entry else None,'layout':'large' if large else 'standard','schema_version':1,'entry':elf.header.e_entry,'build_id':args.build_id,
               'board':args.board,'capabilities':{'cameras':2 if args.board=='silvergear-3222882' else 1,'printer':args.board=='silvergear-3222882'},
               'elf_sha256':hashlib.sha256(args.elf.read_bytes()).hexdigest(),
               'reservations':reservations,

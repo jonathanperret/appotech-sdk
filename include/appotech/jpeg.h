@@ -2,6 +2,8 @@
 #define APPOTECH_JPEG_H
 #include <stddef.h>
 #include <stdint.h>
+#include <appotech/cdefs.h>
+APX_BEGIN_DECLS
 enum apx_jpeg_state { APX_JPEG_IDLE,APX_JPEG_DECODING,APX_JPEG_ENCODING,APX_JPEG_DONE,APX_JPEG_ERROR };
 enum apx_jpeg_error { APX_JPEG_OK,APX_JPEG_INVALID,APX_JPEG_UNSUPPORTED,APX_JPEG_RANGE,APX_JPEG_BUSY,APX_JPEG_HARDWARE,APX_JPEG_TIMEOUT,APX_JPEG_SLOW };
 struct apx_jpeg_info { uint32_t state,error,status,width,height,output_width,output_height,pitch,bytes,ticks; };
@@ -32,4 +34,5 @@ void apx_jpeg_set_encode_quality(unsigned quality);
 void apx_jpeg_poll(void);
 void apx_jpeg_shutdown(void);
 void apx_jpeg_get_info(struct apx_jpeg_info *info);
+APX_END_DECLS
 #endif

@@ -22,8 +22,14 @@ def prepare(source,name):
     if hashlib.sha256(patch.read_bytes()).hexdigest()!=lock['patch_sha256']:
         raise RuntimeError(f'{name}: patch hash mismatch')
     head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=source,text=True).strip()
-    if head!=lock['baseline']:raise RuntimeError(f'{name}: expected {lock["baseline"]}, found {head}')
     applied=subprocess.run(['git','apply','--reverse','--check',str(patch)],cwd=source,capture_output=True)
+    if head!=lock['baseline']:
+        # Also accepted: the baseline plus one commit that carries exactly the pinned patch (the patch reverses cleanly on a clean tree).
+        parent=subprocess.run(['git','rev-parse','HEAD^'],cwd=source,capture_output=True,text=True).stdout.strip()
+        dirty=subprocess.check_output(['git','status','--porcelain','--untracked-files=no'],cwd=source,text=True).strip()
+        if parent!=lock['baseline'] or dirty or applied.returncode:
+            raise RuntimeError(f'{name}: expected {lock["baseline"]} or one clean commit applying {lock["patch"]} on it, found {head}')
+        return
     if applied.returncode:
         subprocess.run(['git','apply','--check',str(patch)],cwd=source,check=True)
         subprocess.run(['git','apply',str(patch)],cwd=source,check=True)
@@ -34,12 +40,13 @@ def run(args, cwd, env):
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument('stage', choices=['binutils','gcc','libgcc','picolibc'])
-    p.add_argument('--jobs',type=int,default=3)
+    p.add_argument('stage', choices=['binutils','gcc','libgcc','picolibc','libstdcxx'])
+    p.add_argument('--jobs',type=int,default=os.cpu_count() or 3)
     args=p.parse_args()
     env=os.environ.copy()
     env['PATH']=str(PREFIX/'bin')+os.pathsep+env['PATH']
     env['CFLAGS_FOR_TARGET']=FLAGS
+    env['CXXFLAGS_FOR_TARGET']=FLAGS
     BUILD.mkdir(parents=True,exist_ok=True)
     (PREFIX/TARGET/'usr/include').mkdir(parents=True,exist_ok=True)
     source=(COMPILERS/('binutils-gdb' if args.stage=='binutils' else 'gcc')).resolve()
@@ -59,13 +66,20 @@ def main():
                 common+=['--enable-languages=c,c++','--without-headers','--disable-bootstrap',
                          '--disable-shared','--disable-threads','--disable-libssp',
                          '--disable-libquadmath','--disable-libgomp','--disable-libatomic',
-                         '--disable-libsanitizer','--with-picolibc',f'--with-sysroot={PREFIX/TARGET}']
+                         '--disable-libsanitizer','--with-picolibc',f'--with-sysroot={PREFIX/TARGET}',
+                         '--disable-libstdcxx-pch','--disable-libstdcxx-verbose','--disable-libstdcxx-filesystem-ts']
             run(common,out,env)
         targets=['all','install'] if args.stage=='binutils' else ['all-gcc','install-gcc']
         for target in targets:run(['make',f'-j{args.jobs}',target],out,env)
     elif args.stage=='libgcc':
         for target in ['all-target-libgcc','install-target-libgcc']:
             run(['make',f'-j{args.jobs}',f'CFLAGS_FOR_TARGET={FLAGS} --sysroot={PREFIX/TARGET}',target],BUILD/'gcc',env)
+    elif args.stage=='libstdcxx':
+        # Hosted libstdc++ over picolibc (libstdc++-v3/crossconfig.m4, picolibc case). Needs gcc, libgcc and picolibc installed first.
+        # Its configure options (no PCH, no verbose terminate, no filesystem TS) ride on the top-level GCC configure line.
+        sysroot=f'--sysroot={PREFIX/TARGET}'
+        for target in ['all-target-libstdc++-v3','install-target-libstdc++-v3']:
+            run(['make',f'-j{args.jobs}',f'CFLAGS_FOR_TARGET={FLAGS} {sysroot}',f'CXXFLAGS_FOR_TARGET={FLAGS} {sysroot}',target],BUILD/'gcc',env)
     else:
         source=SDK/'third_party/picolibc'
         if not source.exists():

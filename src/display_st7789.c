@@ -66,6 +66,9 @@ void apx_display_backlight(int enabled) {
 }
 void apx_display_shutdown(void) {
     if(state==APX_DISPLAY_OFF)return;
+    /* Let a transfer in flight finish (a frame is ~60 ms) before the compositor and LCD are switched off under it: a BootROM
+     * hand-back requested over USB while an SDL present waited on the DMA left the camera off the bus. Bounded at 100 ms. */
+    for(uint32_t until=apx_ticks()+3277;state==APX_DISPLAY_BUSY&&!apx_deadline_expired(until);)apx_display_poll();
     apx_display_backlight(0);
     apx_spr_write(LCD_CONTROL,0);
     apx_spr_write(0xc800,0);
@@ -183,7 +186,8 @@ int apx_display_blit_dma(unsigned x,unsigned y,unsigned w,unsigned h,const uint1
     uint64_t bytes=(uint64_t)w*h*2;
     if(address&1 || !bytes || (w|h)&1 || address<APX_RAM_BASE || address>=APX_RAM_END ||
        bytes>APX_RAM_END-address)return -1;
-    if(address<0x02220000u && address+bytes>0x02210000u)return -1;
+    /* The source must not overlap the conversion workspace itself (0x02210000 in the split layout; elsewhere in LAYOUT=large). */
+    if(address<(uintptr_t)&dma_frame+sizeof(dma_frame) && address+bytes>(uintptr_t)&dma_frame)return -1;
     if(queue(x,y,w,h)<0)return -1;
     source=pixels;stride=w;filling=0;dma=1;return 0;
 }

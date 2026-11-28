@@ -213,8 +213,12 @@ void apx_runtime_init(void) {
     }
     if(apx_boot_from_spi()){apx_spi_boot_recovery();apx_trace(APX_TRACE_RECOVERY_DONE,0);apx_mark(APX_TRACE_RECOVERY_DONE,0);}
 }
+/* The POSIX file layer (src/posix_fatfs.c) closes what the program left open, so the card can be unmounted for a BootROM hand-back
+ * after exit() or abort(); weak, so images without that layer link nothing. */
+__attribute__((weak,noinline)) void apx_posix_close_all(void) {}
 _Noreturn void _exit(int status) {
     printf("exit(%d)\n",status);
+    apx_posix_close_all();
     for(;;) apx_debug_poll();
 }
 /* Leave the caches coherent with DDR, then enter the ROM loader (0x10385c) on the saved ROM stack.

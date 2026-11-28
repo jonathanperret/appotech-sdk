@@ -2,6 +2,8 @@
 #define APPOTECH_UART_H
 #include <stddef.h>
 #include <stdint.h>
+#include <appotech/cdefs.h>
+APX_BEGIN_DECLS
 /* UART0 8N1. Stock mux selectors 1..31 are alternate routes; physical pins
  * for those routes remain to be identified. TX selector6 is stock PA7.
  * RX selector -1 disables receive sampling and preserves its mux field.
@@ -19,4 +21,5 @@ void apx_uart_shutdown(void);
 int apx_uart_console_enable(int enabled);
 void apx_uart_console_put(char value);
 uint32_t apx_uart_command(unsigned command,const uint8_t *input,size_t length,uint8_t *output,size_t *size);
+APX_END_DECLS
 #endif

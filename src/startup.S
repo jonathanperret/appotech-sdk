@@ -28,6 +28,11 @@ apx_spi_entry:
     l.ori r1,r1,lo(__stack_top)
     l.jal apx_runtime_init
     l.nop
+#ifdef APX_RUN_CONSTRUCTORS
+    /* C++ images (startup_cxx.o): static constructors after .data/.bss and the heap are ready. */
+    l.jal apx_run_constructors
+    l.nop
+#endif
     l.jal main
     l.nop
 1:  l.jal apx_debug_poll

@@ -19,10 +19,13 @@ void apx_battery_shutdown(void);
  * bootstrap's order, and log them to trace slots 0x50+n (second conversion) and 0x58+n (first),
  * as channel9<<12 | channel11. Safe at any point after the PM init; restores the ADC state. */
 #include <appotech/trace.h>
+#include <appotech/cdefs.h>
+APX_BEGIN_DECLS
 #if defined(APX_SPI_TRACE) && APX_SPI_TRACE
 void apx_battery_probe(unsigned n);
 #else
 static inline void apx_battery_probe(unsigned n) { (void)n; }
 #endif
 uint32_t apx_battery_command(unsigned command,const uint8_t *input,size_t length,uint8_t *output,size_t *size);
+APX_END_DECLS
 #endif

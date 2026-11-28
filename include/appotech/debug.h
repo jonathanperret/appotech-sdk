@@ -2,6 +2,8 @@
 #define APPOTECH_DEBUG_H
 #include <stddef.h>
 #include <stdint.h>
+#include <appotech/cdefs.h>
+APX_BEGIN_DECLS
 #define APXD_VERSION 1
 #define APXD_HEADER_SIZE 24
 #define APXD_MAX_PAYLOAD 4096
@@ -12,4 +14,5 @@ enum apxd_status { APXD_OK=0, APXD_INVALID=1, APXD_RANGE=2, APXD_UNSUPPORTED=3, 
 void apx_debug_poll(void);
 size_t apx_log_read(void *buffer,size_t capacity);
 uint32_t apx_log_dropped(void);
+APX_END_DECLS
 #endif

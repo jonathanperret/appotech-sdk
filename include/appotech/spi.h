@@ -4,6 +4,8 @@
 #include <stdint.h>
 #if __has_include("board.h")
 #include "board.h"
+#include <appotech/cdefs.h>
+APX_BEGIN_DECLS
 #endif
 /* Flash size and JEDEC ID come from the board header (Action 5e4015 / 2 MiB, Silvergear 944016 / 4 MiB). */
 #ifndef APX_SPI_FLASH_BYTES
@@ -40,4 +42,5 @@ int apx_spi_overlay_load(void);
 uint32_t apx_spi_image_end(void); /* 4 KiB aligned, 0 if the flash could not be read */
 void apx_spi_shutdown(void);
 uint32_t apx_spi_command(unsigned command,const uint8_t *input,size_t length,uint8_t *output,size_t *size);
+APX_END_DECLS
 #endif

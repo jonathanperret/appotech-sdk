@@ -1,6 +1,8 @@
 #ifndef APPOTECH_EXCEPTION_H
 #define APPOTECH_EXCEPTION_H
 #include <stdint.h>
+#include <appotech/cdefs.h>
+APX_BEGIN_DECLS
 /* CPU exception capture.
  * This chip's exception vectors are 16-byte slots at SRAM address 0 (bus error 0x20, data/instruction page
  * fault 0x30/0x40, alignment 0x60, illegal instruction 0x70, DTLB/ITLB miss 0x90/0xa0, range 0xb0, syscall 0xc0,
@@ -26,4 +28,5 @@ void apx_exception_restore(void);   /* put the vendor slots back (BootROM handof
 void apx_exception_boot(void);      /* take the record a crashed run left, if any */
 int apx_exception_previous(struct apx_exception *out); /* 1 if the previous run ended in a CPU exception */
 const char *apx_exception_name(uint32_t vector);
+APX_END_DECLS
 #endif

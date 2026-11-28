@@ -1,6 +1,8 @@
 #ifndef APPOTECH_GPIO_H
 #define APPOTECH_GPIO_H
 #include <stdint.h>
+#include <appotech/cdefs.h>
+APX_BEGIN_DECLS
 enum apx_gpio_group { APX_GPIO_A,APX_GPIO_B,APX_GPIO_C,APX_GPIO_D,APX_GPIO_E };
 enum apx_gpio_direction { APX_GPIO_OUTPUT,APX_GPIO_INPUT };
 enum apx_gpio_pull { APX_GPIO_FLOATING,APX_GPIO_PULL_UP,APX_GPIO_PULL_DOWN };
@@ -15,4 +17,5 @@ int apx_gpio_write(unsigned group,uint32_t mask,uint32_t high);
 int apx_gpio_read(unsigned group,uint32_t mask,uint32_t *high);
 /* Stock LED path uses pad overrides while direction remains INPUT. */
 int apx_gpio_set_override(unsigned group,uint32_t mask,enum apx_gpio_override drive);
+APX_END_DECLS
 #endif

@@ -1,6 +1,8 @@
 #ifndef APPOTECH_SD_H
 #define APPOTECH_SD_H
 #include <stdint.h>
+#include <appotech/cdefs.h>
+APX_BEGIN_DECLS
 #define APX_SD_SECTOR_SIZE 512u
 enum apx_sd_result { APX_SD_OK=0, APX_SD_TIMEOUT=-1, APX_SD_CARD_ERROR=-2,
     APX_SD_RANGE=-3, APX_SD_UNSUPPORTED=-4, APX_SD_NOT_READY=-5, APX_SD_WRITE_PROTECTED=-6 };
@@ -50,4 +52,5 @@ const struct apx_sd_info *apx_sd_get_info(void);
 /* Change the idle controller clock, rounded down; no transfer may be active. */
 int apx_sd_set_clock(unsigned maximum_hz);
 void apx_sd_shutdown(void);
+APX_END_DECLS
 #endif

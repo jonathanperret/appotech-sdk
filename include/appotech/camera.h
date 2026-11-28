@@ -2,6 +2,8 @@
 #define APPOTECH_CAMERA_H
 #include <stdint.h>
 #include <stddef.h>
+#include <appotech/cdefs.h>
+APX_BEGIN_DECLS
 #define APX_CAMERA_WIDTH 640u
 #define APX_CAMERA_HEIGHT 480u
 #define APX_CAMERA_FRAME_BYTES (640u*480u*3u/2u)
@@ -60,4 +62,5 @@ void apx_camera_stop(void);
 void apx_camera_shutdown(void);
 void apx_camera_get_info(struct apx_camera_info *info);
 int apx_camera_buffer_busy(const void *buffer,size_t bytes);
+APX_END_DECLS
 #endif

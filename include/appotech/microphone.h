@@ -2,6 +2,8 @@
 #define APPOTECH_MICROPHONE_H
 #include <stddef.h>
 #include <stdint.h>
+#include <appotech/cdefs.h>
+APX_BEGIN_DECLS
 enum apx_mic_state { APX_MIC_OFF,APX_MIC_READY,APX_MIC_CAPTURING,APX_MIC_DONE,APX_MIC_ERROR };
 enum apx_mic_error { APX_MIC_OK,APX_MIC_INVALID,APX_MIC_RANGE,APX_MIC_BUSY,APX_MIC_TIMEOUT,APX_MIC_HARDWARE,APX_MIC_UNSUPPORTED };
 struct apx_mic_info { uint32_t state,error,rate,bytes,status,ticks,completed,timeouts,buffer; };
@@ -23,4 +25,5 @@ void apx_mic_stop(void);
 void apx_mic_shutdown(void);
 void apx_mic_get_info(struct apx_mic_info *info);
 int apx_mic_buffer_busy(const void *buffer,size_t bytes);
+APX_END_DECLS
 #endif

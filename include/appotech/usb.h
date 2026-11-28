@@ -2,6 +2,8 @@
 #define APPOTECH_USB_H
 #include <stddef.h>
 #include <stdint.h>
+#include <appotech/cdefs.h>
+APX_BEGIN_DECLS
 #ifndef APX_USB_VID
 #define APX_USB_VID 0x1908
 #endif
@@ -43,4 +45,5 @@ unsigned apx_usb_resume_count(void);
 int apx_usb_receive(void *buffer, size_t capacity);
 int apx_usb_send(const void *buffer, size_t length);
 int apx_usb_tx_idle(void);
+APX_END_DECLS
 #endif

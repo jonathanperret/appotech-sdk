@@ -4,6 +4,8 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <ff.h>
+#include <appotech/cdefs.h>
+APX_BEGIN_DECLS
 /* FatFs R0.16, drive 0, single cooperative task, UTF-8 paths.
  * Native read/write backend. Close all handles and unmount before card removal.
  * An I/O error invalidates SD state; discard old handles before remounting. */
@@ -28,4 +30,5 @@ enum apx_storage_command { APX_STORAGE_INFO=0, APX_STORAGE_BLOCK=1,
 uint32_t apx_storage_prepare_bootrom(void);
 uint32_t apx_storage_command(unsigned command,const uint8_t *input,size_t length,
                              uint8_t *output,size_t *output_length);
+APX_END_DECLS
 #endif

@@ -17,6 +17,8 @@
  * Decode with `apxtool trace decode` or `apxtool rom-rescue trace`. */
 #if __has_include("board.h")
 #include "board.h"
+#include <appotech/cdefs.h>
+APX_BEGIN_DECLS
 #endif
 #ifndef APX_SPI_TRACE_SECTOR /* no board header on the include path: the Action camera's last two sectors */
 #define APX_SPI_TRACE_SECTOR 0x001ff000u
@@ -94,4 +96,5 @@ static inline int apx_trace_active(void) { return 0; }
 static inline void apx_trace(unsigned id,uint32_t arg) { (void)id;(void)arg; }
 static inline void apx_trace_regs(unsigned snapshot) { (void)snapshot; }
 #endif
+APX_END_DECLS
 #endif

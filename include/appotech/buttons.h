@@ -2,6 +2,8 @@
 #define APPOTECH_BUTTONS_H
 #include <stddef.h>
 #include <stdint.h>
+#include <appotech/cdefs.h>
+APX_BEGIN_DECLS
 enum apx_button { APX_BUTTON_SHUTTER=1u,APX_BUTTON_DOWN=2u,APX_BUTTON_UP=4u,
                   APX_BUTTON_LEFT=8u,APX_BUTTON_RIGHT=16u,APX_BUTTON_POWER=32u,APX_BUTTON_MENU=64u,APX_BUTTON_PRINT=128u,APX_BUTTON_CAMERA=256u,APX_BUTTON_EXIT=512u,APX_BUTTON_MODE=APX_BUTTON_MENU };
 struct apx_button_event { uint32_t ticks,state,pressed,released; };
@@ -23,4 +25,5 @@ int apx_led_get(void);
 /* APXD IO extension, linked by examples that initialize board buttons. */
 uint32_t apx_gpio_command(unsigned command,const uint8_t *input,size_t length,
                           uint8_t *output,size_t *output_length);
+APX_END_DECLS
 #endif

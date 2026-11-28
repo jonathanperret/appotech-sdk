@@ -2,6 +2,8 @@
 #define APPOTECH_CAMERA_FILES_H
 #include <stdint.h>
 #include <stddef.h>
+#include <appotech/cdefs.h>
+APX_BEGIN_DECLS
 /* Optional guarded capture, live display preview and JPEG/SD service.
  * Link separately from jpeg_files: both services use the codec RAM arena. */
 int apx_camera_files_init(void);
@@ -21,4 +23,5 @@ void apx_camera_preview_start(void);
 /* Optional application hook: completed board-sized NV21 frame, before LCD DMA.
  * Do not retain the pointers or start capture/display from this hook. */
 void apx_camera_preview_overlay(uint8_t *y,uint8_t *vu,unsigned pitch);
+APX_END_DECLS
 #endif

@@ -2,6 +2,8 @@
 #define APPOTECH_SOC_H
 #include <stdint.h>
 #include <stddef.h>
+#include <appotech/cdefs.h>
+APX_BEGIN_DECLS
 #define APX_RAM_BASE 0x02000000u
 #define APX_RAM_END 0x02400000u
 #define APX_RUNTIME_BASE 0x02180000u
@@ -42,5 +44,6 @@ int apx_dma_clean(const void *buffer,size_t length);
 int apx_dma_invalidate(void *buffer,size_t length);
 /* Write back and drop all cache lines overlapping [start,end) (data cache window starts at APX_RAM_BASE). */
 void apx_cache_flush_range(const void *start,const void *end);
-_Noreturn void apx_bootrom(void);
+APX_NORETURN void apx_bootrom(void);
+APX_END_DECLS
 #endif

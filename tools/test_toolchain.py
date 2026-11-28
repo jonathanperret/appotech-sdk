@@ -56,6 +56,48 @@ ptr: .long target
         with obj.open('rb') as stream:
             elf=ELFFile(stream);assert elf.little_endian==(name=='native')
             assert bool(elf.header.e_flags&1)==(name=='native')
+    # C++: g++ compiles exceptions/RTTI/iostream for the native profile and links against libstdc++ with the SDK's C++ link recipe
+    # (crtbegin/crtend around the objects, constructors and unwind tables kept).
+    cpp=OUT/'smoke.cpp';cpp.write_text('''#include <iostream>
+#include <stdexcept>
+#include <string>
+#include <typeinfo>
+struct B{virtual ~B()=default;};struct D:B{};
+static std::string global_text("ctor");
+int smoke(int x){
+    try{if(x>3)throw std::runtime_error("big");}catch(const std::exception &e){std::cout<<e.what()<<std::endl;return -1;}
+    B *b=new D;bool ok=dynamic_cast<D*>(b)!=nullptr&&typeid(*b)==typeid(D);delete b;
+    return ok?static_cast<int>(global_text.size()):0;
+}
+extern "C" void _start(){smoke(4);for(;;){}}
+// Stand-ins for what the SDK runtime provides (src/runtime.c, src/posix_fatfs.c): this check links the toolchain only.
+#include <cstdio>
+#include <sys/types.h>
+extern "C" {
+FILE *const stdin=nullptr;FILE *const stdout=nullptr;FILE *const stderr=nullptr;
+void _exit(int){for(;;){}}
+void *sbrk(intptr_t){return (void *)-1;}
+int open(const char *,int,...){return -1;} int close(int){return -1;}
+ssize_t read(int,void *,size_t){return -1;} ssize_t write(int,const void *,size_t){return -1;}
+off_t lseek(int,off_t,int){return -1;} int fstat(int,struct stat *){return -1;} int isatty(int){return 0;}
+int gettimeofday(struct timeval *,void *){return -1;} int unlink(const char *){return -1;}
+}
+''')
+    obj=OUT/'smoke.o';run('g++','-mappotech','-Os','-std=gnu++17','-ffunction-sections','-fdata-sections','-c',cpp,'-o',obj)
+    with obj.open('rb') as stream:
+        elf=ELFFile(stream);assert elf.little_endian and elf.header.e_flags&1
+        assert any(sec.name.startswith('.gcc_except_table') for sec in elf.iter_sections())
+    crtbegin=run('gcc','-print-file-name=crtbegin.o').strip();crtend=run('gcc','-print-file-name=crtend.o').strip()
+    elfpath=OUT/'smoke.elf'
+    run('g++','-mappotech','-nostartfiles','-L',SDK/'linker/cxx','-T',SDK/'linker/ram.ld',
+        '-Wl,-e,_start,--gc-sections,--defsym=APX_HEAP_SIZE=16384,--no-warn-rwx-segments',crtbegin,obj,crtend,'-o',elfpath)
+    with elfpath.open('rb') as stream:
+        elf=ELFFile(stream);syms=elf.get_section_by_name('.symtab')
+        for name in ('__cxa_throw','__gxx_personality_v0','_Unwind_RaiseException','__dynamic_cast','__register_frame_info'):
+            assert syms.get_symbol_by_name(name),name
+        assert elf.get_section_by_name('.eh_frame')['sh_size']>0 and elf.get_section_by_name('.init_array')['sh_size']>0
+    version=run('g++','-dumpfullversion').strip()
+    results['c++']={'compiler':version,'exceptions':'linked','rtti':'linked','iostream':'linked','constructors':'.init_array kept'}
     print(json.dumps(results,indent=2))
     (SDK/'build/toolchain-check.json').write_text(json.dumps(results,indent=2)+'\n')
 if __name__=='__main__':main()

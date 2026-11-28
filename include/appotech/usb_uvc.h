@@ -4,6 +4,8 @@
 #include <stddef.h>
 #include <stdint.h>
 #include "board.h"
+#include <appotech/cdefs.h>
+APX_BEGIN_DECLS
 
 /* UVC video in APX_USB_MODE_CAMERA (USB_STACK=tinyusb, APX_USB_UVC=1): one video function per sensor of the board (APX_CAMERA_COUNT: two on the Silvergear, one on the Action, like
  * most webcams), so with two sensors the host sees two video devices and chooses the camera by opening one of them. Each is one MJPEG stream with bulk transfers (stream 0 on EP2,
@@ -38,4 +40,5 @@ uint32_t apx_usb_uvc_session(unsigned stream);
 uint32_t apx_usb_uvc_frames_sent(unsigned stream);
 /* Frames dropped by the host's restart or a halt. */
 uint32_t apx_usb_uvc_frames_aborted(unsigned stream);
+APX_END_DECLS
 #endif

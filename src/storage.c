@@ -71,7 +71,12 @@ uint32_t apx_storage_command(unsigned cmd,const uint8_t *in,size_t len,uint8_t *
     }
     if(cmd==APX_STORAGE_CODEPAGE) {
         if(len!=4||get32(in)>65535)return APXD_INVALID;
+#if FF_CODE_PAGE==0
         return failure(f_setcp((WORD)get32(in)));
+#else
+        /* Built with one fixed code page (FATFS_CODE_PAGE): only that one can be selected. */
+        return get32(in)==FF_CODE_PAGE?APXD_OK:failure(FR_INVALID_PARAMETER);
+#endif
     }
     if(cmd==APX_STORAGE_UNMOUNT||cmd==APX_STORAGE_SYNC) {
         if(len)return APXD_INVALID;

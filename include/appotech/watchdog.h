@@ -1,6 +1,8 @@
 #ifndef APPOTECH_WATCHDOG_H
 #define APPOTECH_WATCHDOG_H
 #include <stdint.h>
+#include <appotech/cdefs.h>
+APX_BEGIN_DECLS
 /* Hardware timeout selector: 0..7, increasing by factors of four. This board
  * measures about .46/1.82/7.31/29.10 s for selectors 4/5/6/7. The independent
  * RC oscillator is approximate; selectors 0..3 have not been physically timed.
@@ -17,5 +19,6 @@ int apx_watchdog_feed(void); /* -1 if disabled; count wraps modulo 2^32. */
 void apx_watchdog_stop(void);
 void apx_watchdog_get_info(struct apx_watchdog_info *info);
 /* Fast hardware watchdog reset; no filesystem sync. Use apx_reboot for graceful reboot. */
-_Noreturn void apx_watchdog_reset(void);
+APX_NORETURN void apx_watchdog_reset(void);
+APX_END_DECLS
 #endif

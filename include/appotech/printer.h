@@ -2,6 +2,8 @@
 #define APPOTECH_PRINTER_H
 #include <stddef.h>
 #include <stdint.h>
+#include <appotech/cdefs.h>
+APX_BEGIN_DECLS
 #define APX_PRINTER_WIDTH 384u
 enum apx_printer_mode { APX_PRINTER_GRAY,APX_PRINTER_DOT };
 enum apx_printer_state { APX_PRINTER_OFF,APX_PRINTER_READY,APX_PRINTER_SAMPLING,
@@ -62,4 +64,5 @@ void apx_printer_get_info(struct apx_printer_info *info);
 int apx_printer_dither(const uint8_t *gray,unsigned width,unsigned height,unsigned pitch,
  uint8_t *raster,size_t capacity,unsigned output_width,unsigned output_height,int16_t *errors,size_t error_cells);
 uint32_t apx_printer_command(unsigned command,const uint8_t *input,size_t length,uint8_t *output,size_t *output_length);
+APX_END_DECLS
 #endif

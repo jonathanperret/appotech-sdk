@@ -2,6 +2,8 @@
 #define APPOTECH_POWER_H
 #include <stdint.h>
 #include <stddef.h>
+#include <appotech/cdefs.h>
+APX_BEGIN_DECLS
 enum apx_system_action { APX_SYSTEM_REBOOT=1,APX_SYSTEM_POWER_OFF=2 };
 /* Graceful actions: sync/unmount storage, stop DMA/display/inputs, detach USB.
  * Return an APXD error (storage: 0x100+FRESULT) before shutdown if preparation
@@ -11,7 +13,7 @@ uint32_t apx_power_off(void);
 /* Two-phase handoff for an acknowledged host command. Commit is valid only
  * after successful prepare with the same action, with no intervening I/O. */
 uint32_t apx_system_prepare(enum apx_system_action action);
-_Noreturn void apx_system_commit(enum apx_system_action action);
+APX_NORETURN void apx_system_commit(enum apx_system_action action);
 /* Internal always-powered bus, bounded and preserving unrelated control bits.
  * Read command addresses are even, 0x40..0x5a. Public writes not exposed. */
 int apx_power_read(unsigned address,uint8_t *value);
@@ -29,4 +31,5 @@ int apx_power_update(unsigned address,uint8_t mask,uint8_t bits);
 int apx_power_domain_enable(void);
 uint32_t apx_system_command(unsigned command,const uint8_t *input,size_t length,
                              uint8_t *output,size_t *output_length);
+APX_END_DECLS
 #endif

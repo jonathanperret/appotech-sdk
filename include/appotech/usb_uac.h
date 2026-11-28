@@ -2,6 +2,8 @@
 #define APPOTECH_USB_UAC_H
 #include <stdbool.h>
 #include <stdint.h>
+#include <appotech/cdefs.h>
+APX_BEGIN_DECLS
 
 /* USB audio class 1 microphone in APX_USB_MODE_CAMERA (USB_STACK=tinyusb, APX_USB_UAC=1): mono, signed 16-bit PCM, APX_UAC_RATE samples per second, on the
  * isochronous IN endpoint EP4 (64-byte packets, one per millisecond, like the stock firmware). The application writes samples with apx_usb_uac_write(); the host
@@ -26,4 +28,5 @@ struct apx_usb_uac_stats {
     uint32_t gain_q8, clipped, agc; /* the gain now in force (256 = 1.0), samples the output limiter had to clamp, AGC switch */
 };
 void apx_usb_uac_get_stats(struct apx_usb_uac_stats *stats);
+APX_END_DECLS
 #endif

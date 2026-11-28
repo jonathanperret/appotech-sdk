@@ -2,6 +2,8 @@
 #define APPOTECH_DISPLAY_H
 #include <stdint.h>
 #include "board.h"
+#include <appotech/cdefs.h>
+APX_BEGIN_DECLS
 #define APX_RGB565(r,g,b) ((uint16_t)((((r)&255u)>>3)<<11 | (((g)&255u)>>2)<<5 | (((b)&255u)>>3)))
 enum apx_display_state {
     APX_DISPLAY_OFF, APX_DISPLAY_INITIALIZING, APX_DISPLAY_READY,
@@ -49,4 +51,5 @@ uint32_t apx_display_pixels_sent(void);
 uint32_t apx_display_timeouts(void);
 uint32_t apx_display_dma_transfers(void);
 uint32_t apx_display_last_transfer_ticks(void);
+APX_END_DECLS
 #endif

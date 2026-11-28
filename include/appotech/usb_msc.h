@@ -2,6 +2,8 @@
 #define APPOTECH_USB_MSC_H
 #include <stdbool.h>
 #include <stdint.h>
+#include <appotech/cdefs.h>
+APX_BEGIN_DECLS
 
 /* Storage behind APX_USB_MODE_MSC (USB_STACK=tinyusb, APX_USB_MSC=1).
  *
@@ -44,4 +46,5 @@ void apx_usb_msc_ramdisk_format(void);
 uint32_t apx_usb_msc_blocks_read(void);
 uint32_t apx_usb_msc_blocks_written(void);
 
+APX_END_DECLS
 #endif
