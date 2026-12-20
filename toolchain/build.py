@@ -68,6 +68,7 @@ def main():
                          '--disable-libquadmath','--disable-libgomp','--disable-libatomic',
                          '--disable-libsanitizer','--with-picolibc',f'--with-sysroot={PREFIX/TARGET}',
                          '--disable-libstdcxx-pch','--disable-libstdcxx-verbose','--disable-libstdcxx-filesystem-ts']
+            common+=os.environ.get('APPOTECH_EXTRA_CONFIGURE','').split()  # local addition: host library paths (macOS/Homebrew)
             run(common,out,env)
         targets=['all','install'] if args.stage=='binutils' else ['all-gcc','install-gcc']
         for target in targets:run(['make',f'-j{args.jobs}',target],out,env)

@@ -105,7 +105,10 @@ uint32_t apx_reboot(void) {
     if(!result)apx_system_commit(APX_SYSTEM_REBOOT);
     return result;
 }
-#if APX_BOARD_SILVERGEAR
+#ifndef APX_POWER_KEY_ON_LADDER
+#define APX_POWER_KEY_ON_LADDER APX_BOARD_SILVERGEAR
+#endif
+#if APX_POWER_KEY_ON_LADDER
 /* The key ladder carries Power on this board. The stock shutdown (0200eb2c) waits until it reads "no key" before cutting the supply, otherwise
  * the still-held key restarts the board. Bounded so a stuck key cannot block power-off forever; a no-op when the demo never started buttons. */
 static void wait_for_power_release(void) {
@@ -119,7 +122,7 @@ static void wait_for_power_release(void) {
 }
 #endif
 uint32_t apx_power_off(void) {
-#if APX_BOARD_SILVERGEAR
+#if APX_POWER_KEY_ON_LADDER
     wait_for_power_release();
 #endif
     uint32_t result=apx_system_prepare(APX_SYSTEM_POWER_OFF);

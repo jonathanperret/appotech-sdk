@@ -8,7 +8,7 @@ AR := $(CROSS)ar
 OBJDUMP := $(CROSS)objdump
 SIZE := $(CROSS)size
 BOARD ?= action-vision
-BOARDS := action-vision silvergear-3222882
+BOARDS := action-vision silvergear-3222882 vision-211646
 ifeq ($(filter $(BOARD),$(BOARDS)),)
 $(error BOARD must be one of: $(BOARDS))
 endif
@@ -51,7 +51,7 @@ override APX_USB_MSC := 1
 endif
 BUILD ?= $(if $(filter action-vision,$(BOARD)),build,build/$(BOARD))$(if $(filter-out $(DEFAULT_USB_STACK),$(USB_STACK)),-$(USB_STACK))
 BOARD_INPUTS := $(sort $(wildcard boards/$(BOARD)/*))
-DISPLAY_SOURCE := $(if $(filter silvergear-3222882,$(BOARD)),src/display_st7789.c,src/display.c)
+DISPLAY_SOURCE := $(if $(filter silvergear-3222882 vision-211646,$(BOARD)),src/display_st7789.c,src/display.c)
 OPT ?= -Os
 LTO ?= 1
 HEAP_SIZE ?= 16384
@@ -255,13 +255,14 @@ $(BUILD)/stb/stb_image_sdk.h: third_party/stb/stb_image.h tools/prepare_stb.py |
 $(BUILD)/image.o: src/image.c $(BUILD)/stb/stb_image_sdk.h tools/check_image_stack.py $(BUILD)/config.stamp | $(BUILD)
 	$(CC) $(filter-out -flto -fuse-linker-plugin,$(CFLAGS)) -I$(BUILD)/stb -Wno-unused-function -fstack-usage -MMD -MP -c $< -o $@
 	python3 tools/check_image_stack.py $(BUILD)/image.su
+# Before the general rule: GNU make 3.81 (macOS) takes the first matching pattern rule, not the most specific one.
+$(BUILD)/tusb/%.o: src/tusb/%.c $(BUILD)/config.stamp | $(BUILD)
+	mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -MMD -MP -c $< -o $@
 $(BUILD)/%.o: src/%.c $(BUILD)/config.stamp | $(BUILD)
 	$(CC) $(CFLAGS) -MMD -MP -c $< -o $@
 $(BUILD)/usb_all.o: $(TUSB_UNIT)
 	$(CC) $(CFLAGS) -r -nostdlib -nostartfiles -flinker-output=nolto-rel -o $@ $^
-$(BUILD)/tusb/%.o: src/tusb/%.c $(BUILD)/config.stamp | $(BUILD)
-	mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) -MMD -MP -c $< -o $@
 # TinyUSB's own sources are third-party: warnings stay visible but do not fail the build
 $(BUILD)/tusb/tusb.o: $(TINYUSB)/tusb.c $(BUILD)/config.stamp | $(BUILD)
 	mkdir -p $(dir $@)

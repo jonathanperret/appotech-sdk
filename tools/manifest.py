@@ -8,7 +8,7 @@ from pathlib import Path
 from elftools.elf.elffile import ELFFile
 p=argparse.ArgumentParser()
 p.add_argument('elf',type=Path)
-p.add_argument('--board',choices=('action-vision','silvergear-3222882'),default='action-vision')
+p.add_argument('--board',choices=('action-vision','silvergear-3222882','vision-211646'),default='action-vision')
 p.add_argument('--build-id',required=True)
 p.add_argument('--vid',type=lambda s:int(s,0),default=0x1908)
 p.add_argument('--pid',type=lambda s:int(s,0),default=0x3319)
