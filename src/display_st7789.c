@@ -34,6 +34,86 @@ static unsigned dma_pitch,dma_rows,conversion_row;
 static uint8_t dma_frame[65536] __attribute__((section(".display_dma"),aligned(32)));
 #include "display_rgb_table.inc"
 
+#ifdef APX_LCD_TE_SYNC
+/* Tearing-effect synchronisation (vision-211646). Read from that camera's stock firmware (flash dump, RAM addresses):
+ *  - the panel table enables the TE output (35 00) and byte 39 of the panel record (the structure at flash 0x7e638, so 0x7e65f) is 1;
+ *  - for that value the stock set-up 0x02034d68..0x02034d94 registers 0x02033a60 as the handler of LCD event 4, sets a804 bit 20
+ *    (0x020303d8(20,1)) and a800 bit 5 with bits 6 and 7 clear (0x02030758(0,1)); its control word is then 0x31, where this driver has 0x11;
+ *  - the LCD interrupt routine 0x020307d8 calls that handler when a804 has bits 4 and 20, after writing bit 12 to acknowledge;
+ *  - the handler sets a800 bit 1, the frame trigger (0x020307a0), when 0x0202e290 returns non-zero and the byte at RAM 0x0208137c is 0
+ *    (taken to mean: a frame is ready to go; not established).
+ * So the stock firmware starts every frame transfer at event 4, which is taken here to be the TE edge on PE3 (bus_init already
+ * makes PE3 the controller's input, as the stock 0x020309f8 does). Here the event is polled, not served by an interrupt: CPU
+ * interrupt 4 stays masked. Not established: which TE edge raises the event, and what bits 5 and 6 of a800 do by themselves. */
+#ifndef APX_LCD_TE_TIMEOUT_TICKS
+#define APX_LCD_TE_TIMEOUT_TICKS 1311u /* 40 ms: more than two refreshes of a 60 Hz panel */
+#endif
+static struct apx_display_te_info te;
+static unsigned te_misses;
+/* Wait for the next TE event. Returns 0 with *at set to its time, -1 after the timeout. */
+static __attribute__((noinline)) int te_event(uint32_t *at) {
+    const uint32_t until=apx_ticks()+APX_LCD_TE_TIMEOUT_TICKS;
+    apx_spr_write(LCD_STATUS,0x00901000u); /* acknowledge an old event (bit 12); event 4 enabled (bit 20), the other sources off */
+    for(unsigned i=1;;++i) {
+        if(apx_spr_read(LCD_STATUS)&0x10u) { *at=apx_ticks();return 0; }
+        if(!(i&255u)) {
+            if(apx_deadline_expired(until))return -1;
+            apx_maintenance();
+        }
+    }
+}
+/* The trigger without TE, bit 5 off again (the compositor was already started). Its own function: constant targets in the listing. */
+static __attribute__((noinline)) void te_missed_trigger(void) {
+    apx_spr_write(LCD_CONTROL,0x11);apx_spr_write(LCD_CONTROL,0x13);
+}
+/* Start the frame that dma_start has set up: at the next TE event, or unsynchronised when none comes.
+ * A function of its own (like te_event) so that every register write in it has a constant target in the listing. */
+static __attribute__((noinline)) void te_start(void) {
+    uint32_t at;
+    const uint32_t from=apx_ticks();
+    apx_spr_write(LCD_CONTROL,0x31);apx_spr_write(0xc800,3);
+    if(!te_event(&at)) {
+        apx_spr_write(LCD_CONTROL,0x33); /* the stock handler's trigger, 0x020307a0 */
+        ++te.synced;te_misses=0;
+        te.last_wait_ticks=at-from;
+        if(te.last_wait_ticks>te.max_wait_ticks)te.max_wait_ticks=te.last_wait_ticks;
+    } else {
+        /* No event: the unsynchronised start, with bit 5 off again. */
+        te_missed_trigger();
+        ++te.timeouts;
+        if(++te_misses>=3)te.enabled=0;
+    }
+}
+int apx_display_set_te_sync(int enabled) {
+    if(!enabled) { te.enabled=0;return 0; }
+    if(state!=APX_DISPLAY_READY)return -1;
+    uint32_t first=0,last=0;
+    unsigned events=0;
+    te.period_ticks=0;te_misses=0;
+    apx_spr_write(LCD_CONTROL,0x31);
+    for(unsigned i=0;i<5;++i)
+        if(!te_event(&last)) { if(!events++)first=last; }
+        else { events=0;break; }
+    if(events==5)te.period_ticks=(last-first)/4u;
+    apx_spr_write(LCD_STATUS,0x00801000u);
+    apx_spr_write(LCD_CONTROL,0x11);
+    te.enabled=1;return 0;
+}
+void apx_display_get_te_info(struct apx_display_te_info *info) { *info=te; }
+/* The unsynchronised start, and the control word restored after a frame. Functions of their own, like te_start, so that their
+ * register writes have constant targets in the listing. */
+static __attribute__((noinline)) void plain_start(void) {
+    apx_spr_write(LCD_CONTROL,0x11);apx_spr_write(0xc800,3);
+    apx_spr_write(LCD_CONTROL,0x13);
+}
+static __attribute__((noinline)) void te_frame_done(void) {
+    if(apx_spr_read(LCD_CONTROL)&0x20u)apx_spr_write(LCD_CONTROL,0x11); /* bit 5 off, trigger off: as bus_init leaves it */
+}
+#else
+int apx_display_set_te_sync(int enabled) { return enabled?-1:0; }
+void apx_display_get_te_info(struct apx_display_te_info *info) { memset(info,0,sizeof(*info)); }
+#endif
+
 static void update(uint32_t spr,uint32_t mask,uint32_t bits) {
     apx_spr_write(spr,(apx_spr_read(spr)&~mask)|bits);
 }
@@ -250,8 +330,13 @@ static void dma_start(void) {
     apx_spr_write(0xa854,rect_w*dma_rows*2-1);
     /* LCD packing words from panel config; these are not RAM pointers. */
     apx_spr_write(0xa85c,0x02100008);apx_spr_write(0xa868,0);apx_spr_write(0xa86c,0);
+#ifdef APX_LCD_TE_SYNC
+    if(te.enabled)te_start();
+    else plain_start();
+#else
     apx_spr_write(LCD_CONTROL,0x11);apx_spr_write(0xc800,3);
     apx_spr_write(LCD_CONTROL,0x13);
+#endif
     deadline=apx_ticks()+32768;dma_active=1;++dma_count;
 }
 int apx_display_fill(unsigned x,unsigned y,unsigned w,unsigned h,uint16_t color) {
@@ -288,6 +373,9 @@ void apx_display_poll(void) {
                 apx_spr_write(0xc828,0);apx_spr_write(0xc830,0);
                 apx_spr_write(0xc80c,0);
                 apx_spr_write(LCD_STATUS,0x00800800);
+#ifdef APX_LCD_TE_SYNC
+                te_frame_done(); /* the panel commands of the next frame go out with bit 5 off */
+#endif
                 pixel_count+=rect_w*dma_rows;row+=dma_rows;dma_active=0;strip_height=strip_converted=0;
                 if(row==rect_h) {
                     source=NULL;state=APX_DISPLAY_READY;

@@ -51,5 +51,17 @@ uint32_t apx_display_pixels_sent(void);
 uint32_t apx_display_timeouts(void);
 uint32_t apx_display_dma_transfers(void);
 uint32_t apx_display_last_transfer_ticks(void);
+/* Tearing-effect synchronisation, only on boards that define APX_LCD_TE_SYNC (with the ST7789 driver elsewhere set returns -1 and the
+ * info is all zero; display.c, the Action Vision's driver, does not have these two functions).
+ * Off by default. When on, every DMA frame is triggered at the panel's TE event as the LCD controller reports it (a804 bit 4),
+ * waited for inside apx_display_poll for at most APX_LCD_TE_TIMEOUT_TICKS; a frame whose wait times out is sent unsynchronised,
+ * and after three such frames in a row the synchronisation switches itself off. Enabling needs READY and measures the TE period
+ * (blocks for about five panel refreshes, at most five timeouts). */
+struct apx_display_te_info {
+    uint32_t enabled,synced,timeouts;      /* 1 while on; frames started at a TE event; frames started without one */
+    uint32_t last_wait_ticks,max_wait_ticks,period_ticks; /* 32768 Hz ticks; period 0: no TE event seen when enabling */
+};
+int apx_display_set_te_sync(int enabled);
+void apx_display_get_te_info(struct apx_display_te_info *info);
 APX_END_DECLS
 #endif

@@ -91,4 +91,7 @@
  * the driver's rotation 3 (MADCTL 0xa0); not yet seen on the screen. */
 #define APX_LCD_DEFAULT_ROTATION 3u
 #define APX_LCD_PIO_TIMEOUT_TICKS 164u /* approximately 5 ms */
+/* The panel's tearing-effect line (PE3, input) reaches the LCD controller and the stock firmware starts each frame on it:
+ * display_st7789.c can do the same when an image asks for it (apx_display_set_te_sync). Off unless asked. */
+#define APX_LCD_TE_SYNC 1
 #endif
