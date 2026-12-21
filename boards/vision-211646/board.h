@@ -35,10 +35,15 @@
 #define APX_BATTERY_OFFSET_MV 20u
 #define APX_SD_CLOCK_SOURCE_HZ 144000000u
 #define APX_SD_CLOCK_HZ 24000000u
-/* One data line only: the four-bit route would drive PA3 and PE10/PE11, whose use on this board is unknown (printer, sensors). */
-#ifndef APX_SD_BUS_WIDTH_MAX
-#define APX_SD_BUS_WIDTH_MAX 1
+/* One data line only, and not overridable: the four-bit route would drive PA3, PE10 and PE11, the printer's motor phases on this board
+ * (stock never takes it: its width routine is only called with 0). */
+#if defined(APX_SD_BUS_WIDTH_MAX) && APX_SD_BUS_WIDTH_MAX != 1
+#error "vision-211646: the SD card must stay one bit wide (PA3, PE10, PE11 are printer motor phases)"
 #endif
+#undef APX_SD_BUS_WIDTH_MAX
+#define APX_SD_BUS_WIDTH_MAX 1
+/* PA1 an input as the stock SD set-up leaves it (the SDK default makes it an output, as on the Action Vision). */
+#define APX_SD_PA1_INPUT 1
 #ifndef APX_CPU_MHZ
 #define APX_CPU_MHZ 144
 #endif

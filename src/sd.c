@@ -239,7 +239,12 @@ static int sd_init_once(void) {
      * (generic vendor init) makes CMD8 time out; restoring low recovers it.
      * This appears to be a board card-enable line; electrical role unconfirmed. */
     apx_spr_write(0x8000,apx_spr_read(0x8000)&~4u);
+#if APX_SD_PA1_INPUT
+    /* As this board's stock firmware sets them (0205c39c: PA2 output, PA1 input; vision-print-cam sdboot/SD-PINS.md). */
+    apx_spr_write(0x8040,(apx_spr_read(0x8040)&~4u)|2u);
+#else
     apx_spr_write(0x8040,apx_spr_read(0x8040)&~6u);
+#endif
     apx_spr_write(CONTROL,0);apx_spr_write(CONTROL,0x42);
     apx_spr_write(CONTROL,apx_spr_read(CONTROL)&0x7fffcfffu);
     /* Identification must run at 400 kHz or less, which this divider cannot reach (SOURCE/256 = 562.5 kHz is the slowest).
