@@ -9,10 +9,10 @@
 #include <stdio.h>
 static FATFS volume;
 static unsigned mounted;
-static uint32_t get32(const uint8_t *p) {
+__attribute__((unused)) static uint32_t get32(const uint8_t *p) {
     return (uint32_t)p[0]|(uint32_t)p[1]<<8|(uint32_t)p[2]<<16|(uint32_t)p[3]<<24;
 }
-static void put32(uint8_t *p,uint32_t n) { for(unsigned i=0;i<4;++i)p[i]=n>>(8*i); }
+__attribute__((unused)) static void put32(uint8_t *p,uint32_t n) { for(unsigned i=0;i<4;++i)p[i]=n>>(8*i); }
 FRESULT apx_storage_mount(void) {
     if(mounted&&volume.fs_type&&apx_sd_get_info()->initialized)return FR_OK;
     FRESULT result=apx_storage_unmount();if(result)return result;
@@ -50,9 +50,10 @@ FATFS *apx_storage_volume(void) { return mounted&&volume.fs_type&&apx_sd_get_inf
 static uint32_t failure(FRESULT result) { return result==FR_OK?APXD_OK:0x100u+result; }
 __attribute__((weak,noinline)) uint32_t apx_image_prepare_stop(void){return 0;}
 uint32_t apx_storage_prepare_bootrom(void) { uint32_t e=apx_image_prepare_stop();return e?e:failure(apx_storage_unmount()); }
-static int path_valid(const uint8_t *p,size_t n) {
+__attribute__((unused)) static int path_valid(const uint8_t *p,size_t n) {
     return n&&n<=1024&&p[n-1]==0&&!memchr(p,0,n-1);
 }
+#ifndef APX_NO_STORAGE_COMMAND   /* define it to leave out the host SD/FatFs command set (15 KiB of the runtime window) */
 uint32_t apx_storage_command(unsigned cmd,const uint8_t *in,size_t len,uint8_t *out,size_t *size) {
     *size=0;
     const struct apx_sd_info *card=apx_sd_get_info();
@@ -168,3 +169,4 @@ uint32_t apx_storage_command(unsigned cmd,const uint8_t *in,size_t len,uint8_t *
     FRESULT closed=f_close(&file);if(result)return failure(result);if(closed)return failure(closed);
     *size=got;return APXD_OK;
 }
+#endif /* APX_NO_STORAGE_COMMAND */

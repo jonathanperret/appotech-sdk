@@ -303,6 +303,11 @@ for (;;) {
 }
 ```
 
+Added on this branch, from the SDK copy the DOOM port used to carry:
+
+- `apx_audio_stream_start/queue/ready/active/underruns` (`appotech/audio.h`): speaker output in successive blocks without a gap.
+- `APX_ADC_SPARSE_POLL=1` when building `adc.c`: for programs that poll the SDK once per frame, too rarely for the default key reading.
+
 `apx_display_blit(x,y,w,h,pixels,stride_pixels)` queues a strided RGB565
 rectangle; keep its source valid and unchanged until READY or ERROR.
 `apx_display_fill` requires no source buffer. Both return `-1` for invalid
@@ -399,6 +404,8 @@ sector use an open-ended CMD25 stream, reads an open-ended CMD18 stream (straigh
 caller's buffer for multi-sector calls), the card is switched to high speed (48 MHz), and boards whose
 PCB wires DAT1..DAT3 (Action Vision) run a four-bit bus, verified at init; TRIM remains deferred. See
 `research/sd.md`.
+
+Define `APX_NO_STORAGE_COMMAND` when building `storage.c` to leave out the card commands sent from the host (about 15 KiB).
 
 Applications include `appotech/sd.h` for sectors and `appotech/storage.h` for
 FatFs integration; add `-Ithird_party/fatfs` and link `libappotech.a` plus

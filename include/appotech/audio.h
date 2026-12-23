@@ -20,6 +20,17 @@ void apx_audio_poll(void);
 void apx_audio_stop(void);
 void apx_audio_shutdown(void);
 void apx_audio_get_info(struct apx_audio_info *info);
+/* Gapless streaming (not in matu6968's SDK; see src/audio.c). stream_start() is apx_audio_play() that leaves the DAC
+ * running when the block ends if another block was queued in time. stream_queue() hands over the next block while one is
+ * playing: 0 = accepted, APX_AUDIO_BUSY = the previous queued block has not started yet (try later), APX_AUDIO_TIMEOUT =
+ * the DAC ran dry (restart with stream_start; counted in stream_underruns()). Blocks follow the apx_audio_play() rules
+ * (32-byte aligned DDR, 32..65536 bytes, multiples of 32); the buffer of a queued block must stay unchanged until it has
+ * played, a playing one too. Keep calling apx_audio_poll()/apx_maintenance(). */
+int apx_audio_stream_start(const int16_t *pcm,size_t bytes,unsigned rate);
+int apx_audio_stream_queue(const int16_t *pcm,size_t bytes);
+int apx_audio_stream_ready(void);      /* a block can be queued now */
+int apx_audio_stream_active(void);
+uint32_t apx_audio_stream_underruns(void);
 /* True when this range overlaps PCM owned by active speaker DMA. */
 int apx_audio_buffer_busy(const void *buffer,size_t bytes);
 APX_END_DECLS
