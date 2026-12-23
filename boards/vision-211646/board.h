@@ -82,7 +82,8 @@
 #define APX_BUTTON_AUX_INPUT_MASK 0x0002u
 #define APX_BUTTON_ADC_CHANNEL 3u
 #define APX_BUTTON_ADC_DIVIDER 71u /* 144 MHz / (2*(71+1)) = 1 MHz */
-/* The stock status LED is PA7, which is also UART0 TX (the boot trail). No LED for the SDK: mask 0. */
+/* PA7 is the stock status LED (blue) and the printer's paper sensor; UART0 can transmit on it (route 6, not used by our programs:
+ * APX_UART_NO_PIN). No LED for the SDK: mask 0. */
 #define APX_STATUS_LED_GROUP 0u
 #define APX_STATUS_LED_MASK 0u
 /* Screen: NV3030B, 8-bit MCU bus on the Silvergear's pins (stock 0x020309f8 is its 0x0203269c). Reset is the dedicated

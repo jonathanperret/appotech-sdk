@@ -757,6 +757,14 @@ physical RX routing remains unverified. Initialization is optional and does
 not occur merely by linking the driver. Alternate mux selectors require
 board-specific pin identification.
 
+TX selector 0 (`APX_UART_NO_PIN`) connects the transmitter to no pin and leaves
+PA7 alone; `apx_uart_init` clears the selector (the BootROM leaves it at 6) and
+does not restore it. Bytes written are still seen by an emulator. On a board
+where PA7 has other uses (the 211646 print camera: paper sensor, status LED),
+use it for a log that nothing reads on the hardware. That the transmitter still
+finishes with no pin has not been tried on a camera; if it does not, each
+10 ms timeout drops what is queued.
+
 ```sh
 apxtool debug --port 7-1 uart configure --baud 115200 --tx-route 6
 apxtool debug --port 7-1 uart write message.bin

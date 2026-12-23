@@ -6,10 +6,13 @@
 APX_BEGIN_DECLS
 /* UART0 8N1. Stock mux selectors 1..31 are alternate routes; physical pins
  * for those routes remain to be identified. TX selector6 is stock PA7.
+ * TX selector 0 (APX_UART_NO_PIN) connects the transmitter to no pin and leaves
+ * PA7 alone: the log still goes through the UART, for the emulator.
  * RX selector -1 disables receive sampling and preserves its mux field.
  * The write-only baud divider uses the board's known inherited setting
  * on shutdown when it cannot be read back.
  * Initialization is explicit: no UART pin is changed merely by linking. */
+#define APX_UART_NO_PIN 0
 struct apx_uart_info {uint32_t initialized,baud,divider,tx_route,rx_route,tx_bytes,rx_bytes,tx_queued,rx_queued,rx_dropped,timeouts,control,status,console_enabled,console_dropped;};
 int apx_uart_init(unsigned baud,unsigned tx_route,int rx_route);
 void apx_uart_poll(void);

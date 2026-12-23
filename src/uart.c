@@ -14,15 +14,17 @@ static const uint16_t regs[]={0x8340,0x8000,0x8040,0x8080,0x80c0,0x8100};
 static uint32_t saved[6],saved_control,saved_divider,mux_mask;
 static void update(unsigned r,uint32_t mask,uint32_t value){apx_spr_write(r,(apx_spr_read(r)&~mask)|(value&mask));}
 int apx_uart_init(unsigned baud,unsigned route,int rx_route){
- if(baud<1200||baud>1000000||!route||route>31||rx_route< -1||rx_route>31)return -1;
+ if(baud<1200||baud>1000000||route>31||rx_route< -1||rx_route>31)return -1;
  apx_uart_shutdown();memset(&info,0,sizeof(info));
  for(unsigned i=0;i<6;++i)saved[i]=apx_spr_read(regs[i]);
  saved_control=apx_spr_read(0x9080);saved_divider=apx_spr_read(0x9084);
  if(!saved_divider)saved_divider=APX_UART_BOOT_DIVIDER;
- mux_mask=31u<<5;if(rx_route>=0)mux_mask|=31;
+ mux_mask=route?31u<<5:0;if(rx_route>=0)mux_mask|=31;
  if(route==6){/* Stock 020246d4(0) explicitly prepares PA7 for TX. */
   update(0x8040,0x80,0);update(0x8080,0x80,0x80);update(0x8000,0x80,0x80);update(0x8100,0x80,0x80);}
- update(0x8340,mux_mask,route<<5|(rx_route>=0?(unsigned)rx_route:0));
+ /* No pin (route 0) clears the TX selector, as stock 02028df8(0) does: the BootROM leaves route 6 there. mux_mask then has no TX
+  * bit, so shutdown does not put it back. */
+ update(0x8340,mux_mask|31u<<5,route<<5|(rx_route>=0?(unsigned)rx_route:0));
  apx_spr_write(0x9080,0);unsigned divider=(APX_CPU_HZ_ESTIMATE+baud/2)/baud-1;
  apx_spr_write(0x9084,divider);apx_spr_write(0x908c,0x30);apx_spr_write(0x9080,0x10);
  memset(tx,0,sizeof(tx));memset(rx,0,sizeof(rx));tx_in=tx_out=rx_in=rx_out=sending=0;receive=rx_route>=0;

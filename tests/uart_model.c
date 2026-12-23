@@ -46,5 +46,12 @@ int main(void){
  assert(apx_uart_command(1,input,11,out,&n)==APXD_INVALID);assert(apx_uart_command(1,input,12,out,&n)==APXD_RANGE);
  assert(!apx_uart_command(0,input,0,out,&n)&&n&&strstr((char *)out,"8N1"));
  regs[0x9084]=0;assert(!apx_uart_init(115200,6,-1));apx_uart_shutdown();assert(regs[0x9084]==1249);
- puts("UART model passed: explicit routing, 8N1 divider, binary queues, receive overflow, timeout, field-preserving shutdown and command validation");
+ /* no pin: the TX selector is cleared (and stays so), bytes are still sent, no bank A pin register moves */
+ regs[0x8340]=0x001000c0;regs[0x908c]=0;stuck=0;memcpy(saved,regs,sizeof(saved));count=0;
+ assert(!apx_uart_init(115200,APX_UART_NO_PIN,-1));assert(regs[0x8340]==0x00100000);
+ assert(!apx_uart_write("abcd",4));for(unsigned i=0;i<16;++i){now+=4;apx_uart_poll();}
+ assert(count==4&&!memcmp(transmitted,"abcd",4));
+ apx_uart_shutdown();assert(regs[0x8340]==0x00100000);
+ for(unsigned r=0x8000;r<=0x8100;r+=0x40)assert(regs[r]==saved[r]);
+ puts("UART model passed: explicit routing, no-pin route, 8N1 divider, binary queues, receive overflow, timeout, field-preserving shutdown and command validation");
 }
