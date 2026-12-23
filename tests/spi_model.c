@@ -1,6 +1,6 @@
 /* SPI NOR driver (src/spi.c) against an independent controller + flash model, built per board.
  * The board header supplies the JEDEC ID and size (Action 5e4015 / 2 MiB, Silvergear 944016 / 4 MiB), so the same test
- * proves that the driver accepts exactly its board's chip, reaches every byte up to the last sector, and rejects the
+ * proves that the driver accepts a chip whatever its ID and reports that ID, reaches every byte up to the last sector, and rejects the
  * first address past the end. The model is a bit-level host check of the driver; it is not hardware evidence. */
 #include <appotech/spi.h>
 #include <appotech/debug.h>
@@ -52,12 +52,15 @@ int apx_dma_invalidate(void *p,size_t n){assert(p&&n&&!((uintptr_t)p%32)&&!(n%32
 int main(void){
  for(size_t i=0;i<sizeof(flash);++i)flash[i]=(i*37u+(i>>8)+(i>>20))&255;
  now=0xffff0000;
- /* A chip with another ID is refused and leaves the driver uninitialised. */
- uint8_t other[3]={0xef,0x40,0x16};memcpy(jedec_id,other,3);
- assert(apx_spi_init()==APX_SPI_HARDWARE);struct apx_spi_info info;apx_spi_get_info(&info);assert(!info.initialized);
- /* The board's second chip, if it names one, is accepted; without one this is the first chip again. */
- const uint8_t alt[3]={APX_SPI_JEDEC_ALT>>16,(APX_SPI_JEDEC_ALT>>8)&255,APX_SPI_JEDEC_ALT&255};memcpy(jedec_id,alt,3);
- assert(!apx_spi_init());apx_spi_get_info(&info);assert(info.jedec==APX_SPI_JEDEC_ALT&&info.initialized);apx_spi_shutdown();
+ /* Any ID is accepted and reported; the chip can be read. */
+ struct apx_spi_info info;
+ const uint32_t others[]={0x856015,0xef4016,0,0xffffff};
+ for(unsigned i=0;i<sizeof(others)/sizeof(*others);++i){
+  for(unsigned n=0;n<3;++n)jedec_id[n]=others[i]>>(16-8*n);
+  uint8_t first[64];assert(!apx_spi_init());apx_spi_get_info(&info);assert(info.jedec==others[i]&&info.initialized);
+  assert(!apx_spi_read(17,first,sizeof(first))&&!memcmp(first,flash+17,sizeof(first)));apx_spi_shutdown();}
+ /* A controller that does not answer still fails, and leaves the driver uninitialised. */
+ spi_stuck=1;assert(apx_spi_init()==APX_SPI_TIMEOUT);apx_spi_get_info(&info);assert(!info.initialized);spi_stuck=0;
  const uint8_t ours[3]={APX_SPI_JEDEC>>16,(APX_SPI_JEDEC>>8)&255,APX_SPI_JEDEC&255};memcpy(jedec_id,ours,3);
  assert(!apx_spi_init());apx_spi_get_info(&info);assert(info.jedec==APX_SPI_JEDEC&&info.initialized);
  static uint8_t out[8192];
@@ -104,6 +107,6 @@ int main(void){
  write[0]='B';sector=last;memcpy(write+4,&sector,4);assert(apx_spi_command(3,write,8,out,&n)==APXD_INVALID);
  assert(bytes_tx==tx_before);
  apx_spi_shutdown();assert(apx_spi_command(0,in,0,out,&n)==APXD_UNSUPPORTED);
- printf("SPI model passed: %s, JEDEC %06lx, %lu KiB: ID check, full-range reads, last-sector erase/program, APXD ranges\n",
+ printf("SPI model passed: %s, JEDEC %06lx, %lu KiB: any ID, full-range reads, last-sector erase/program, APXD ranges\n",
         APX_BOARD_ID,(unsigned long)APX_SPI_JEDEC,(unsigned long)(APX_SPI_CAPACITY>>10));
 }

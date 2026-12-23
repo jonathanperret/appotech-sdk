@@ -65,8 +65,8 @@ is in `spi-controller-vendor.disasm` and `spi-main.disasm`.
 | `9254=words−1`, `9258=address`, `925c=06000000` | DMA length, source/destination and controller parameter |
 | `9244=20000`, then `2`; `9248 bit1` | DMA event clear/start/completion |
 
-`9f` reads JEDEC `5e4015`, a 2MiB board device; initialization rejects any
-other ID instead of guessing its geometry. `03` reads a 24-bit byte address;
+`9f` reads JEDEC `5e4015`, a 2MiB board device; initialization reports the ID
+but accepts any (since 2026-12-23), the geometry being the board header's. `03` reads a 24-bit byte address;
 `05` reads status. Reads accept arbitrary byte offsets and lengths. A guarded,
 32-byte aligned 4KiB bounce buffer isolates caller cache lines. DMA handles
 whole 32-byte blocks and bounded PIO handles the tail. Cache maintenance runs
