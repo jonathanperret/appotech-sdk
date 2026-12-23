@@ -14,6 +14,10 @@ APX_BEGIN_DECLS
 #ifndef APX_SPI_JEDEC
 #define APX_SPI_JEDEC 0x5e4015u
 #endif
+/* A second chip of the same size and command set that the board may be fitted with instead. */
+#ifndef APX_SPI_JEDEC_ALT
+#define APX_SPI_JEDEC_ALT APX_SPI_JEDEC
+#endif
 #define APX_SPI_CAPACITY APX_SPI_FLASH_BYTES
 #define APX_SPI_PAGE 256u
 #define APX_SPI_SECTOR 4096u
@@ -21,7 +25,7 @@ enum apx_spi_error {APX_SPI_OK,APX_SPI_INVALID,APX_SPI_TIMEOUT,APX_SPI_HARDWARE,
 struct apx_spi_info {uint32_t jedec,bytes_read,dma_transfers,timeouts;uint8_t initialized,status;};
 /* Independent stock controller sequence; static guarded 4KiB bounce buffer.
  * Synchronous, bounded, cooperative, non-reentrant. No mapped-XIP access.
- * Geometry follows the board header: only that board's APX_SPI_JEDEC device is accepted. */
+ * Geometry follows the board header: only that board's APX_SPI_JEDEC device (or APX_SPI_JEDEC_ALT) is accepted. */
 int apx_spi_init(void);
 int apx_spi_read(uint32_t address,void *buffer,size_t length);
 int apx_spi_status(uint8_t *status);

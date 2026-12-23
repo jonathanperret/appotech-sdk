@@ -55,6 +55,9 @@ int main(void){
  /* A chip with another ID is refused and leaves the driver uninitialised. */
  uint8_t other[3]={0xef,0x40,0x16};memcpy(jedec_id,other,3);
  assert(apx_spi_init()==APX_SPI_HARDWARE);struct apx_spi_info info;apx_spi_get_info(&info);assert(!info.initialized);
+ /* The board's second chip, if it names one, is accepted; without one this is the first chip again. */
+ const uint8_t alt[3]={APX_SPI_JEDEC_ALT>>16,(APX_SPI_JEDEC_ALT>>8)&255,APX_SPI_JEDEC_ALT&255};memcpy(jedec_id,alt,3);
+ assert(!apx_spi_init());apx_spi_get_info(&info);assert(info.jedec==APX_SPI_JEDEC_ALT&&info.initialized);apx_spi_shutdown();
  const uint8_t ours[3]={APX_SPI_JEDEC>>16,(APX_SPI_JEDEC>>8)&255,APX_SPI_JEDEC&255};memcpy(jedec_id,ours,3);
  assert(!apx_spi_init());apx_spi_get_info(&info);assert(info.jedec==APX_SPI_JEDEC&&info.initialized);
  static uint8_t out[8192];

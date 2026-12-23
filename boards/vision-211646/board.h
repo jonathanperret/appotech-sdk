@@ -23,8 +23,10 @@
 /* Power is a ladder key: wait for its release before cutting the supply (power.c). */
 #define APX_POWER_KEY_ON_LADDER 1
 #define APX_BOARD_NAME "vision-211646-jt5295"
-/* SPI NOR: 5e4015, 2 MiB (read from the chip). */
+/* SPI NOR, 2 MiB. The cameras are not all fitted with the same chip: 5e4015 (Zbit ZB25VQ16, read from ours) or 856015
+ * (Puya P25Q16H, reported by Julien Dorra from another 211646). */
 #define APX_SPI_JEDEC 0x5e4015u
+#define APX_SPI_JEDEC_ALT 0x856015u
 #define APX_SPI_FLASH_BYTES 0x200000u
 /* The vendor bootstrap saves the ROM stack page here: this camera's flash has the same movhi r4,0 / ori r4,r4,0x1e6c at SPI 0x540. */
 #define APX_SPI_BOOT_SAVED_STACK 0x1e6cu

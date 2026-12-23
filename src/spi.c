@@ -54,7 +54,7 @@ int apx_spi_init(void){
  apx_spr_write(0x926c,0x0fffffff);apx_spr_write(0x9270,0x0fffffff);
  info.initialized=1;cs(0);int e=byte(0x9f,0,NULL);
  for(unsigned n=0;!e&&n<3;++n){uint8_t value;e=byte(255,1,&value);if(!e)info.jedec=info.jedec<<8|value;}
- cs(1);if(!e&&info.jedec!=APX_SPI_JEDEC)e=APX_SPI_HARDWARE;
+ cs(1);if(!e&&info.jedec!=APX_SPI_JEDEC&&info.jedec!=APX_SPI_JEDEC_ALT)e=APX_SPI_HARDWARE;
  if(!e)e=status(&info.status);
  busy=0;if(e)apx_spi_shutdown();
  return e;
