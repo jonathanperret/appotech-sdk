@@ -12,8 +12,8 @@
  *
  * Command 0 with address bit 0 set probes the JEDEC ID using the SPI state the BootROM already programmed (same
  * register protocol as BootROM 0x104ac4..0x104d20); without it the full SDK setup is applied first.
- * JEDEC is returned raw. Each flash access reprobes the chip: reads accept capacity codes 0x15/0x16 (2/4 MiB),
- * while erase/program still require exactly 5e4015. No chip geometry is trusted from the host request.
+ * JEDEC is returned raw. Each flash access reprobes the chip: reads, erases and programs accept any chip with capacity
+ * code 0x15/0x16 (2/4 MiB) and stay inside it. No chip geometry is trusted from the host request.
  * Commands 7/8 drive the always-powered PM chip over its serial bus (SPR 0x88e0/0x88ec, same transactions as
  * src/power.c): 8 reads registers 0x40..0x5a, 7 applies the stock start-up sequence so the keep-alive
  * (reg 0x5a = 0x08) is restored without any flash access.
@@ -127,7 +127,7 @@ static void run(struct request *p){
  p->status=1;unsigned command=p->command;uint32_t a=p->address,n=p->length;int e=0;
 #ifdef SILVERGEAR_BOOT_RESTORE
  /* Separate recovery binary only: no PM writes and no general 4 MiB writer.
-  * Normal flasher builds retain their original 5e4015-only write policy. */
+  * Normal flasher builds write any chip of a known size. */
  if(command==7){p->status=3;return;}
  if(command==9){if(n!=1)return;e=status(p->data);p->status=e;return;}
 #endif
@@ -164,8 +164,6 @@ static void run(struct request *p){
       !RESTORE_SECTOR_OK(sector)){p->status=3;return;}
    uint8_t protection;e=status(&protection);
    if(e||(protection&0xfc)){p->status=e?e:3;return;}
-#else
-   if(id[0]!=0x5e||id[1]!=0x40||id[2]!=0x15){p->status=3;return;}
 #endif
    if(command==2&&(!n||n>256-(a&255)))return;
    if(command==3&&(n||a&4095))return;

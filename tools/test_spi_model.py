@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SPI NOR driver against the controller/flash model, for the two boards with a 2 MiB chip: the Action (5e4015) and the Vision 211646 (5e4015 or 856015)."""
+"""SPI NOR driver against the controller/flash model, for the two boards with a 2 MiB chip: the Action and the Vision 211646."""
 from pathlib import Path
 import subprocess,tempfile
 sdk=Path(__file__).resolve().parents[1]

@@ -119,7 +119,7 @@ with tempfile.TemporaryDirectory(prefix='jt5295-flasher-') as directory:
     # Even a request rejected after the status word was written ends with a sync that covers it.
     m.reset();m.call(ddr,PM_READ,0,13);assert m.syncs()[-1][0]==base and m.syncs()[-1][1]>=28+13
     # Raw identification and chip-derived read bounds, independent of any host-side validation.
-    for identity in (0x5e4016,0xef4016,0xef4015,0xab4017):
+    for identity in (0x856015,0x5e4016,0xef4016,0xef4015,0xab4017,0x000000,0xffffff):
         m.reset();m.lib.model_set_flash(identity)
         status,data=m.call(sram,JEDEC,1,0)
         assert status==0 and data[:3]==identity.to_bytes(3,'big')
@@ -129,13 +129,20 @@ with tempfile.TemporaryDirectory(prefix='jt5295-flasher-') as directory:
             status,data=m.call(sram,READ,capacity-1,1);assert status==0 and data[0]==0x42
             status,_=m.call(sram,READ,capacity-1,2);assert status!=0
             status,_=m.call(sram,READ,capacity,1);assert status!=0
+            # Writes take any chip of a known size, up to its last byte and not beyond.
+            status,_=m.call(sram,ERASE,capacity-4096,0);assert status==0 and m.nor[capacity-1]==0xff
+            status,_=m.call(sram,PROGRAM,capacity-1,1,b'\x24');assert status==0 and m.nor[capacity-1]==0x24
+            count=m.lib.model_command_count(6)
+            status,_=m.call(sram,ERASE,capacity,0);assert status!=0
+            status,_=m.call(sram,PROGRAM,capacity,1,b'\0');assert status!=0
+            assert m.lib.model_command_count(6)==count,'writes past the end never issue WREN'
         else:
             status,_=m.call(sram,READ,0,1);assert status!=0
             assert m.lib.model_command_count(3)==0,'unknown capacity never issues READ'
-        status,_=m.call(sram,PROGRAM,0,1,b'\0');assert status!=0
-        status,_=m.call(sram,ERASE,0,0);assert status!=0
-        assert m.lib.model_command_count(6)==0,'unsupported writes never issue WREN'
-        assert m.lib.model_command_count(2)==0 and m.lib.model_command_count(0x20)==0
+            status,_=m.call(sram,PROGRAM,0,1,b'\0');assert status!=0
+            status,_=m.call(sram,ERASE,0,0);assert status!=0
+            assert m.lib.model_command_count(6)==0,'unsupported writes never issue WREN'
+            assert m.lib.model_command_count(2)==0 and m.lib.model_command_count(0x20)==0
     # Layout contract shared with apxtool: 28-byte header, status at offset 20.
     assert HEADER.size==28
 print('flasher model: SRAM/DDR, 2/4 MiB bounds, raw JEDEC, write guards, NOR, PM, watchdog, cache, malformed requests')

@@ -7,16 +7,12 @@
 #include <appotech/cdefs.h>
 APX_BEGIN_DECLS
 #endif
-/* Flash size and JEDEC ID come from the board header (Action 5e4015 / 2 MiB, Silvergear 944016 / 4 MiB). */
+/* Flash size and usual JEDEC ID come from the board header (Action 5e4015 / 2 MiB, Silvergear 944016 / 4 MiB). */
 #ifndef APX_SPI_FLASH_BYTES
 #define APX_SPI_FLASH_BYTES 0x200000u
 #endif
 #ifndef APX_SPI_JEDEC
 #define APX_SPI_JEDEC 0x5e4015u
-#endif
-/* A second chip of the same size and command set that the board may be fitted with instead. */
-#ifndef APX_SPI_JEDEC_ALT
-#define APX_SPI_JEDEC_ALT APX_SPI_JEDEC
 #endif
 #define APX_SPI_CAPACITY APX_SPI_FLASH_BYTES
 #define APX_SPI_PAGE 256u
@@ -25,7 +21,8 @@ enum apx_spi_error {APX_SPI_OK,APX_SPI_INVALID,APX_SPI_TIMEOUT,APX_SPI_HARDWARE,
 struct apx_spi_info {uint32_t jedec,bytes_read,dma_transfers,timeouts;uint8_t initialized,status;};
 /* Independent stock controller sequence; static guarded 4KiB bounce buffer.
  * Synchronous, bounded, cooperative, non-reentrant. No mapped-XIP access.
- * Geometry follows the board header: only that board's APX_SPI_JEDEC device (or APX_SPI_JEDEC_ALT) is accepted. */
+ * Geometry follows the board header. apx_spi_init() reads the chip's ID into apx_spi_info.jedec but accepts any: the
+ * same board is fitted with different chips, and the Vision 211646's stock firmware does not check it either. */
 int apx_spi_init(void);
 int apx_spi_read(uint32_t address,void *buffer,size_t length);
 int apx_spi_status(uint8_t *status);
