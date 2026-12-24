@@ -140,16 +140,27 @@ static void panel_reset(int high) {
         update(0x886c,0x400,0);update(0x8874,0x100,0x100);
     }
 }
-void apx_display_backlight(int enabled) {
+/* The panel keeps its memory over a reset: lit before the first picture, it would show the one of the program before.
+ * `drawn`: a transfer has completed since apx_display_init. `light_wanted`: what the program asked for; on, unless it says otherwise. */
+static uint8_t drawn,light_wanted;
+static void light(int enabled) {
     if(state!=APX_DISPLAY_OFF && apx_power_update(0x54,0x40,enabled?0x40:0))
         state=APX_DISPLAY_ERROR;
+}
+void apx_display_backlight(int enabled) {
+    light_wanted=enabled!=0;
+    if(drawn || !enabled)light(enabled);
+}
+static void transfer_done(void) {
+    source=NULL;state=APX_DISPLAY_READY;last_transfer_ticks=apx_ticks()-transfer_start;
+    if(!drawn) { drawn=1;if(light_wanted)light(1); }
 }
 void apx_display_shutdown(void) {
     if(state==APX_DISPLAY_OFF)return;
     /* Let a transfer in flight finish (a frame is ~60 ms) before the compositor and LCD are switched off under it: a BootROM
      * hand-back requested over USB while an SDL present waited on the DMA left the camera off the bus. Bounded at 100 ms. */
     for(uint32_t until=apx_ticks()+3277;state==APX_DISPLAY_BUSY&&!apx_deadline_expired(until);)apx_display_poll();
-    apx_display_backlight(0);
+    light(0);
     apx_spr_write(LCD_CONTROL,0);
     apx_spr_write(0xc800,0);
     apx_spr_write(0xc818,0);
@@ -189,7 +200,7 @@ void apx_display_init(void) {
     state=APX_DISPLAY_INITIALIZING;source=NULL;
     init_phase=init_index=0;pixel_count=timeout_count=dma_count=last_transfer_ticks=0;
     dma=dma_active=0;
-    apx_display_backlight(0);
+    drawn=0;light_wanted=1;light(0);
     panel_reset(1);
     wait_ms(50);
 }
@@ -353,7 +364,7 @@ void apx_display_poll(void) {
             const struct panel_step *s=&panel_init[init_index++];
             if(s->operation!=3 && panel_byte(s->value,s->operation==1)<0)return;
             wait_ms(s->operation==3?s->value:0);
-        } else { state=APX_DISPLAY_READY;apx_display_backlight(1); }
+        } else { state=APX_DISPLAY_READY; }
         return;
     }
     if(state!=APX_DISPLAY_BUSY)return;
@@ -377,10 +388,7 @@ void apx_display_poll(void) {
                 te_frame_done(); /* the panel commands of the next frame go out with bit 5 off */
 #endif
                 pixel_count+=rect_w*dma_rows;row+=dma_rows;dma_active=0;strip_height=strip_converted=0;
-                if(row==rect_h) {
-                    source=NULL;state=APX_DISPLAY_READY;
-                    last_transfer_ticks=apx_ticks()-transfer_start;
-                }
+                if(row==rect_h)transfer_done();
             } else if(apx_deadline_expired(deadline)) {
                 ++timeout_count;apx_display_shutdown();state=APX_DISPLAY_ERROR;
             }
@@ -394,7 +402,7 @@ void apx_display_poll(void) {
         ++pixel_count;
         if(++column==rect_w) {
             column=0;
-            if(++row==rect_h) { source=NULL;state=APX_DISPLAY_READY;last_transfer_ticks=apx_ticks()-transfer_start;return; }
+            if(++row==rect_h) { transfer_done();return; }
         }
     }
 }
