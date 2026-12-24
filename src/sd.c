@@ -102,7 +102,9 @@ static int command(unsigned cmd,uint32_t argument,uint32_t *response,uint8_t *lo
     acknowledge(CMD_DONE);
     apx_spr_write(LONG_RESPONSE,0x2000);
     apx_spr_write(EVENT,mode);
-    int result=wait_status(CMD_DONE,3277); /* 100 ms */
+    /* CMD12 is answered with busy (R1b): at the end of a write the card holds the answer back while it programs, 207 ms seen on the
+     * vision-211646. Giving up then restarts a card that is only busy. 2 s, as the other waits on a busy card. */
+    int result=wait_status(CMD_DONE,cmd==12?65536:3277); /* 2 s, else 100 ms */
     uint32_t reply=apx_spr_read(ARGUMENT);
     if(response)*response=reply;
     if(!result&&long_response) {
