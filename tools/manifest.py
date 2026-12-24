@@ -43,7 +43,10 @@ with args.elf.open('rb') as stream:
     reservations=[[0x02180000,0x20000],[0x02200000,0x4000]]
     symbols=elf.get_section_by_name('.symtab')
     window=symbols.get_symbol_by_name('__app_window_start')
-    large=bool(window) and window[0]['st_value']==0x02080000
+    # A program made of one block, wherever its linker script puts it (linker/large.ld: 0x02080000..0x02400000). __app_window_end is the end of
+    # the memory it uses once running; __app_loaded_end, if defined, the end of what must be loaded or cleared for it, stack and buffers left out.
+    window_end=symbols.get_symbol_by_name('__app_loaded_end') or symbols.get_symbol_by_name('__app_window_end')
+    large=bool(window and window_end) and window_end[0]['st_value']>window[0]['st_value']
     dma_section=elf.get_section_by_name('.display_dma')
     if dma_section and dma_section['sh_size']:
         reservations.append([0x02210000,0x10000])
@@ -72,8 +75,7 @@ with args.elf.open('rb') as stream:
        any(section and section['sh_size'] for section in cxx_sections):
         reservations.append([0x022e0000,0x120000])
     if large:
-        # LAYOUT=large (linker/large.ld): one window for everything; apxtool sdk launch --reclaim-large.
-        reservations=[[0x02080000,0x380000]]
+        reservations=[[window[0]['st_value'],window_end[0]['st_value']-window[0]['st_value']]]
     if fatfs_section and fatfs_section['sh_size']:
         provenance['fatfs']={'version':'R0.16','sha256':{name:hashlib.sha256((sdk/'third_party/fatfs'/name).read_bytes()).hexdigest() for name in ('ff.c','ff.h','ffconf.h','ffunicode.c','diskio.h')}}
     for index,segment in enumerate(elf.iter_segments()):
